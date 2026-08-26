@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="brand_green">#0F7A3A</color>
+    <color name="brand_green_dark">#084A22</color>
+    <color name="brand_gold">#FFC107</color>
+    <color name="brand_gold_dark">#F59E0B</color>
+    <color name="bg_dark">#0D1B2A</color>
+    <color name="white">#FFFFFF</color>
+</resources>
