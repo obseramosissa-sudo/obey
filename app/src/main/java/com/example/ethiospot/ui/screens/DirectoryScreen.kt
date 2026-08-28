@@ -220,76 +220,43 @@ fun DirectoryScreen(
             LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(MaterialTheme.colorScheme.background)
+                    .background(com.example.ethiospot.ui.theme.EthioSpotGradients.CanvasDark)
                     .padding(horizontal = 16.dp)
                     .run { if (isMapView) Modifier.alpha(0f) else this },
-                contentPadding = PaddingValues(bottom = 80.dp)
+                contentPadding = PaddingValues(top = 16.dp, bottom = 96.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 item {
-                    Spacer(modifier = Modifier.height(16.dp))
-
                     Text(
                         text = "DIRECTORY",
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
-                        color = BrandGreen,
+                        color = com.example.ethiospot.ui.theme.BrandGreenLight,
                         letterSpacing = 1.sp
                     )
                     Text(
                         text = "All Businesses",
                         style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        color = com.example.ethiospot.ui.theme.TextPrimaryDark
                     )
                     Text(
                         text = "${filteredBusinesses.size} of ${businesses.size} listings found",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = com.example.ethiospot.ui.theme.TextSecondaryDark
                     )
 
                     Spacer(modifier = Modifier.height(14.dp))
 
-                    // Real-time Search Bar
-                    OutlinedTextField(
-                        value = searchQuery,
-                        onValueChange = { searchQuery = it },
-                        placeholder = { Text("Search by name, category, food, or area…") },
-                        leadingIcon = {
-                            Icon(Icons.Filled.Search, contentDescription = "Search", tint = BrandGreen)
-                        },
-                        trailingIcon = {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.padding(end = 4.dp)
-                            ) {
-                                if (isSearchingSupabase) {
-                                    CircularProgressIndicator(
-                                        modifier = Modifier
-                                            .size(18.dp)
-                                            .padding(2.dp),
-                                        strokeWidth = 2.dp,
-                                        color = BrandGreen
-                                    )
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                }
-                                if (searchQuery.isNotEmpty()) {
-                                    IconButton(
-                                        onClick = { searchQuery = "" },
-                                        modifier = Modifier.testTag("directory_search_clear_btn")
-                                    ) {
-                                        Icon(Icons.Filled.Clear, contentDescription = "Clear Search")
-                                    }
-                                }
-                            }
-                        },
-                        singleLine = true,
-                        shape = RoundedCornerShape(16.dp),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = BrandGreen,
-                            unfocusedBorderColor = MaterialTheme.colorScheme.outline
-                        ),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("directory_search_input")
+                    // Real-time Glassmorphic Search Bar
+                    com.example.ethiospot.ui.components.EthioSpotSearchBar(
+                        query = searchQuery,
+                        onQueryChange = { searchQuery = it },
+                        placeholder = "Search by name, category, or area…",
+                        onSearch = {},
+                        onFilterClick = {},
+                        isDark = true,
+                        modifier = Modifier.testTag("directory_search_input")
                     )
 
                     Spacer(modifier = Modifier.height(12.dp))
@@ -305,25 +272,42 @@ fun DirectoryScreen(
                                 onClick = { selectedCategory = "" },
                                 label = { Text("All Categories") },
                                 colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = BrandGreen,
-                                    selectedLabelColor = Color.White
+                                    selectedContainerColor = com.example.ethiospot.ui.theme.BrandMintPill,
+                                    selectedLabelColor = com.example.ethiospot.ui.theme.OnBrandMintPill,
+                                    containerColor = Color(0x66183327),
+                                    labelColor = com.example.ethiospot.ui.theme.TextSecondaryDark
                                 ),
-                                shape = RoundedCornerShape(12.dp),
+                                shape = com.example.ethiospot.ui.theme.EthioSpotShapes.pill,
+                                border = FilterChipDefaults.filterChipBorder(
+                                    enabled = true,
+                                    selected = selectedCategory.isEmpty(),
+                                    borderColor = Color(0x338CE4A8),
+                                    selectedBorderColor = com.example.ethiospot.ui.theme.BrandGreenLight
+                                ),
                                 modifier = Modifier.testTag("filter_chip_all")
                             )
                         }
                         items(categories) { cat ->
+                            val isSelected = selectedCategory == cat.slug || selectedCategory.equals(cat.name, ignoreCase = true)
                             FilterChip(
-                                selected = selectedCategory == cat.slug || selectedCategory.equals(cat.name, ignoreCase = true),
+                                selected = isSelected,
                                 onClick = {
-                                    selectedCategory = if (selectedCategory == cat.slug || selectedCategory.equals(cat.name, ignoreCase = true)) "" else cat.slug
+                                    selectedCategory = if (isSelected) "" else cat.slug
                                 },
                                 label = { Text("${cat.icon} ${cat.name}") },
                                 colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = BrandGreen,
-                                    selectedLabelColor = Color.White
+                                    selectedContainerColor = com.example.ethiospot.ui.theme.BrandMintPill,
+                                    selectedLabelColor = com.example.ethiospot.ui.theme.OnBrandMintPill,
+                                    containerColor = Color(0x66183327),
+                                    labelColor = com.example.ethiospot.ui.theme.TextSecondaryDark
                                 ),
-                                shape = RoundedCornerShape(12.dp),
+                                shape = com.example.ethiospot.ui.theme.EthioSpotShapes.pill,
+                                border = FilterChipDefaults.filterChipBorder(
+                                    enabled = true,
+                                    selected = isSelected,
+                                    borderColor = Color(0x338CE4A8),
+                                    selectedBorderColor = com.example.ethiospot.ui.theme.BrandGreenLight
+                                ),
                                 modifier = Modifier.testTag("filter_chip_${cat.slug}")
                             )
                         }
@@ -348,14 +332,22 @@ fun DirectoryScreen(
                                         modifier = Modifier
                                             .size(7.dp)
                                             .clip(androidx.compose.foundation.shape.CircleShape)
-                                            .background(if (openNowOnly) Color.White else Color(0xFF1B873F))
+                                            .background(if (openNowOnly) com.example.ethiospot.ui.theme.BrandGreenLight else Color.Gray)
                                     )
                                 },
                                 colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = Color(0xFF1B873F),
-                                    selectedLabelColor = Color.White
+                                    selectedContainerColor = com.example.ethiospot.ui.theme.BrandMintPill,
+                                    selectedLabelColor = com.example.ethiospot.ui.theme.OnBrandMintPill,
+                                    containerColor = Color(0x66183327),
+                                    labelColor = com.example.ethiospot.ui.theme.TextSecondaryDark
                                 ),
-                                shape = RoundedCornerShape(12.dp),
+                                shape = com.example.ethiospot.ui.theme.EthioSpotShapes.pill,
+                                border = FilterChipDefaults.filterChipBorder(
+                                    enabled = true,
+                                    selected = openNowOnly,
+                                    borderColor = Color(0x338CE4A8),
+                                    selectedBorderColor = com.example.ethiospot.ui.theme.BrandGreenLight
+                                ),
                                 modifier = Modifier.testTag("filter_chip_open_now")
                             )
                         }
@@ -370,38 +362,81 @@ fun DirectoryScreen(
                                     Icon(
                                         imageVector = Icons.Filled.NearMe,
                                         contentDescription = null,
-                                        modifier = Modifier.size(16.dp)
+                                        modifier = Modifier.size(16.dp),
+                                        tint = if (sortByDistance) com.example.ethiospot.ui.theme.OnBrandMintPill else com.example.ethiospot.ui.theme.BrandGreenLight
                                     )
                                 },
-                                shape = RoundedCornerShape(12.dp),
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = com.example.ethiospot.ui.theme.BrandMintPill,
+                                    selectedLabelColor = com.example.ethiospot.ui.theme.OnBrandMintPill,
+                                    containerColor = Color(0x66183327),
+                                    labelColor = com.example.ethiospot.ui.theme.TextSecondaryDark
+                                ),
+                                shape = com.example.ethiospot.ui.theme.EthioSpotShapes.pill,
+                                border = FilterChipDefaults.filterChipBorder(
+                                    enabled = true,
+                                    selected = sortByDistance,
+                                    borderColor = Color(0x338CE4A8),
+                                    selectedBorderColor = com.example.ethiospot.ui.theme.BrandGreenLight
+                                ),
                                 modifier = Modifier.testTag("filter_chip_near_me")
                             )
                         }
 
+                        // Verified Only Filter Chip
                         item {
                             FilterChip(
                                 selected = verifiedOnly,
                                 onClick = { verifiedOnly = !verifiedOnly },
                                 label = { Text("Verified Only") },
-                                leadingIcon = if (verifiedOnly) {
-                                    { Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(16.dp)) }
-                                } else null,
-                                shape = RoundedCornerShape(12.dp),
+                                leadingIcon = {
+                                    Icon(
+                                        Icons.Filled.Check,
+                                        contentDescription = null,
+                                        tint = if (verifiedOnly) com.example.ethiospot.ui.theme.OnBrandMintPill else com.example.ethiospot.ui.theme.BrandGreenLight,
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = com.example.ethiospot.ui.theme.BrandMintPill,
+                                    selectedLabelColor = com.example.ethiospot.ui.theme.OnBrandMintPill,
+                                    containerColor = Color(0x66183327),
+                                    labelColor = com.example.ethiospot.ui.theme.TextSecondaryDark
+                                ),
+                                shape = com.example.ethiospot.ui.theme.EthioSpotShapes.pill,
+                                border = FilterChipDefaults.filterChipBorder(
+                                    enabled = true,
+                                    selected = verifiedOnly,
+                                    borderColor = Color(0x338CE4A8),
+                                    selectedBorderColor = com.example.ethiospot.ui.theme.BrandGreenLight
+                                ),
                                 modifier = Modifier.testTag("filter_chip_verified")
                             )
                         }
 
-                        // Price levels
-                        listOf(1 to "$", 2 to "$$", 3 to "$$$").forEach { (tier, label) ->
-                            item {
-                                FilterChip(
-                                    selected = selectedPrice == tier,
-                                    onClick = { selectedPrice = if (selectedPrice == tier) 0 else tier },
-                                    label = { Text(label) },
-                                    shape = RoundedCornerShape(12.dp),
-                                    modifier = Modifier.testTag("filter_chip_price_$tier")
-                                )
-                            }
+                        // Price Tier Chips ($, $$, $$$)
+                        val priceTiers = listOf(1 to "$", 2 to "$$", 3 to "$$$")
+                        items(priceTiers) { (tier, label) ->
+                            val isSelected = selectedPrice == tier
+                            FilterChip(
+                                selected = isSelected,
+                                onClick = { selectedPrice = if (isSelected) 0 else tier },
+                                label = { Text(label) },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = com.example.ethiospot.ui.theme.BrandMintPill,
+                                    selectedLabelColor = com.example.ethiospot.ui.theme.OnBrandMintPill,
+                                    containerColor = Color(0x66183327),
+                                    labelColor = com.example.ethiospot.ui.theme.TextSecondaryDark
+                                ),
+                                shape = com.example.ethiospot.ui.theme.EthioSpotShapes.pill,
+                                border = FilterChipDefaults.filterChipBorder(
+                                    enabled = true,
+                                    selected = isSelected,
+                                    borderColor = Color(0x338CE4A8),
+                                    selectedBorderColor = com.example.ethiospot.ui.theme.BrandGreenLight
+                                ),
+                                modifier = Modifier.testTag("filter_chip_price_$tier")
+                            )
                         }
 
                         // Reset Filters Button
@@ -418,13 +453,11 @@ fun DirectoryScreen(
                                     },
                                     modifier = Modifier.testTag("reset_all_filters_btn")
                                 ) {
-                                    Text("Reset All", color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
+                                    Text("Reset All", color = Color(0xFFFF8E8E), fontSize = 12.sp)
                                 }
                             }
                         }
                     }
-
-                    Spacer(modifier = Modifier.height(16.dp))
                 }
 
                 // Empty state or Business List
@@ -450,14 +483,13 @@ fun DirectoryScreen(
                     }
                 } else {
                     items(filteredBusinesses) { biz ->
-                        Box(modifier = Modifier.padding(vertical = 6.dp)) {
-                            BusinessCard(
-                                business = biz,
-                                isSaved = savedIds.contains(biz.id),
-                                onToggleSave = { onToggleSave(biz.id) },
-                                onClick = { onSelectBusiness(biz.id) }
-                            )
-                        }
+                        com.example.ethiospot.ui.components.EthioSpotBusinessCard(
+                            business = biz,
+                            isSaved = savedIds.contains(biz.id),
+                            onToggleSave = { onToggleSave(biz.id) },
+                            onClick = { onSelectBusiness(biz.id) },
+                            isDark = true
+                        )
                     }
                 }
 

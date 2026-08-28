@@ -13,50 +13,52 @@ import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 
 private val LightColorScheme = lightColorScheme(
-    primary = BrandGreen,
-    onPrimary = Color.White,
-    primaryContainer = BrandGreenContainer,
-    onPrimaryContainer = OnBrandGreenContainer,
-    secondary = BrandGreenLight,
-    onSecondary = Color.White,
-    tertiary = BrandGold,
-    onTertiary = TextPrimaryLight,
-    tertiaryContainer = BrandGoldContainer,
-    onTertiaryContainer = OnBrandGoldContainer,
+    primary = BrandGreenLight,
+    onPrimary = Color(0xFF0A2016),
+    primaryContainer = BrandGreenContainerLight,
+    onPrimaryContainer = OnBrandGreenContainerLight,
+    secondary = BrandGold,
+    onSecondary = Color(0xFF261900),
+    tertiary = BrandMintPill,
+    onTertiary = OnBrandMintPill,
     background = SurfaceLight,
     onBackground = TextPrimaryLight,
     surface = CardLight,
     onSurface = TextPrimaryLight,
-    surfaceVariant = Color(0xFFF1F5F3),
+    surfaceVariant = Color(0xFFE8F2EC),
     onSurfaceVariant = TextSecondaryLight,
-    outline = BorderLight
+    outline = BorderLight,
+    error = StatusError,
+    onError = Color.White
 )
 
 private val DarkColorScheme = darkColorScheme(
     primary = BrandGreenLight,
-    onPrimary = Color(0xFF021B0A),
+    onPrimary = Color(0xFF061A10),
     primaryContainer = BrandGreenContainerDark,
     onPrimaryContainer = OnBrandGreenContainerDark,
     secondary = BrandGold,
     onSecondary = Color(0xFF261900),
     secondaryContainer = BrandGoldContainerDark,
     onSecondaryContainer = OnBrandGoldContainerDark,
-    tertiary = BrandGold,
-    onTertiary = Color(0xFF261900),
-    tertiaryContainer = BrandGoldContainerDark,
-    onTertiaryContainer = OnBrandGoldContainerDark,
+    tertiary = BrandMintPill,
+    onTertiary = OnBrandMintPill,
+    tertiaryContainer = BrandGreenContainerDark,
+    onTertiaryContainer = OnBrandGreenContainerDark,
     background = SurfaceDark,
     onBackground = TextPrimaryDark,
     surface = CardDark,
     onSurface = TextPrimaryDark,
     surfaceVariant = CardDarkElevated,
     onSurfaceVariant = TextSecondaryDark,
-    outline = BorderDark
+    outline = BorderDark,
+    error = StatusError,
+    onError = Color.White
 )
 
 @Composable
 fun EthioSpotTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
+    darkTheme: Boolean = true, // Default to dark forest glassmorphism
     content: @Composable () -> Unit
 ) {
     val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
@@ -64,11 +66,11 @@ fun EthioSpotTheme(
     if (!view.isInEditMode) {
         SideEffect {
             val window = (view.context as Activity).window
-            window.statusBarColor = if (darkTheme) SurfaceDark.toArgb() else BrandGreen.toArgb()
-            window.navigationBarColor = if (darkTheme) SurfaceDark.toArgb() else Color.White.toArgb()
+            window.statusBarColor = SurfaceDark.toArgb()
+            window.navigationBarColor = SurfaceDark.toArgb()
             val controller = WindowCompat.getInsetsController(window, view)
             controller.isAppearanceLightStatusBars = false
-            controller.isAppearanceLightNavigationBars = !darkTheme
+            controller.isAppearanceLightNavigationBars = false
         }
     }
 

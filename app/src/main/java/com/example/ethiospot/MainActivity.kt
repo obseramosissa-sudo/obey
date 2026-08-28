@@ -5,7 +5,6 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.*
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -21,27 +20,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.*
 import com.example.ethiospot.data.repository.EthioSpotRepository
-import com.example.ethiospot.ui.screens.*
+import com.example.ethiospot.navigation.BottomNavItem
+import com.example.ethiospot.navigation.NavRoutes
 import com.example.ethiospot.ui.components.EthioSpotBrandLogo
+import com.example.ethiospot.ui.screens.*
 import com.example.ethiospot.ui.theme.*
-
-enum class Screen(val route: String, val title: String, val selectedIcon: ImageVector, val unselectedIcon: ImageVector) {
-    HOME("home", "Home", Icons.Filled.Home, Icons.Outlined.Home),
-    DIRECTORY("directory", "Directory", Icons.Filled.Explore, Icons.Outlined.Explore),
-    MAP("map", "Map", Icons.Filled.Map, Icons.Outlined.Map),
-    SAVED("saved", "Saved", Icons.Filled.Bookmark, Icons.Outlined.BookmarkBorder),
-    DASHBOARD("dashboard", "Owner Hub", Icons.Filled.Storefront, Icons.Outlined.Storefront),
-    PROFILE("profile", "Profile", Icons.Filled.AccountCircle, Icons.Outlined.AccountCircle)
-}
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -77,140 +67,191 @@ fun EthioSpotApp() {
     var directoryQuery by remember { mutableStateOf("") }
     var directoryCategory by remember { mutableStateOf("") }
 
-    val showBottomBar = currentRoute in Screen.values().map { it.route }
+    var showNotificationSheet by remember { mutableStateOf(false) }
+
+    val bottomNavRoutes = remember {
+        BottomNavItem.values().map { it.route }.toSet() + setOf("directory", "saved")
+    }
+    val showBottomBar = currentRoute in bottomNavRoutes
 
     Scaffold(
         topBar = {
             if (showBottomBar) {
-                TopAppBar(
-                    title = {
-                        EthioSpotBrandLogo(
-                            isDark = isDarkMode,
-                            showTagline = true,
-                            pinSize = 34.dp,
-                            titleFontSize = 19.sp
-                        )
-                    },
-                    actions = {
-                        // Quick Dark / Night Mode Toggle
-                        IconButton(
-                            onClick = { EthioSpotRepository.toggleDarkMode() },
-                            modifier = Modifier.testTag("topbar_theme_toggle_btn")
-                        ) {
-                            Icon(
-                                imageVector = if (isDarkMode) Icons.Filled.LightMode else Icons.Filled.DarkMode,
-                                contentDescription = if (isDarkMode) "Switch to Light Theme" else "Switch to Dark / Night Theme",
-                                tint = if (isDarkMode) BrandGold else BrandGreen
+                Surface(
+                    color = Color(0xCC163828),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x338CE4A8))
+                ) {
+                    TopAppBar(
+                        title = {
+                            EthioSpotBrandLogo(
+                                isDark = true,
+                                showTagline = true,
+                                pinSize = 34.dp,
+                                titleFontSize = 19.sp
                             )
-                        }
-
-                        Button(
-                            onClick = { navController.navigate("add_listing") },
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = BrandGreen,
-                                contentColor = Color.White
-                            ),
-                            shape = RoundedCornerShape(20.dp),
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                            modifier = Modifier
-                                .padding(end = 4.dp)
-                                .testTag("header_list_business_btn")
-                        ) {
-                            Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(14.dp))
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(
-                                text = "List Business",
-                                fontSize = 11.5.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-
-                        if (currentUser?.role == "admin") {
-                            IconButton(
-                                onClick = { navController.navigate("admin") },
-                                modifier = Modifier.testTag("admin_nav_btn")
+                        },
+                        actions = {
+                            // Notification Icon with badge
+                            Box(
+                                modifier = Modifier
+                                    .padding(end = 4.dp)
+                                    .size(38.dp)
+                                    .clip(CircleShape)
+                                    .clickable { showNotificationSheet = true }
+                                    .testTag("header_notifications_btn"),
+                                contentAlignment = Alignment.Center
                             ) {
-                                Icon(Icons.Filled.Shield, contentDescription = "Admin", tint = BrandGoldDark)
-                            }
-                        }
-
-                        // Profile / Avatar Button
-                        Box(
-                            modifier = Modifier
-                                .padding(end = 8.dp)
-                                .size(36.dp)
-                                .clip(CircleShape)
-                                .background(if (currentUser != null) BrandGreen else MaterialTheme.colorScheme.surfaceVariant)
-                                .border(1.5.dp, BrandGold, CircleShape)
-                                .clickable {
-                                    if (currentUser != null) {
-                                        navController.navigate("profile")
-                                    } else {
-                                        navController.navigate("auth")
-                                    }
-                                }
-                                .testTag("profile_avatar_topbar_btn"),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            if (currentUser != null) {
-                                Text(
-                                    text = currentUser!!.avatarInitial,
-                                    color = Color.White,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 15.sp
-                                )
-                            } else {
                                 Icon(
-                                    Icons.Outlined.Person,
-                                    contentDescription = "Sign In",
-                                    tint = if (isDarkMode) TextSecondaryDark else TextSecondaryLight,
-                                    modifier = Modifier.size(20.dp)
+                                    imageVector = Icons.Outlined.Notifications,
+                                    contentDescription = "Notifications",
+                                    tint = TextPrimaryDark,
+                                    modifier = Modifier.size(22.dp)
+                                )
+                                // Active notification dot
+                                Box(
+                                    modifier = Modifier
+                                        .size(8.dp)
+                                        .align(Alignment.TopEnd)
+                                        .offset(x = (-6).dp, y = 6.dp)
+                                        .clip(CircleShape)
+                                        .background(BrandGold)
                                 )
                             }
-                        }
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.surface
+
+                            // List Business CTA Button
+                            Surface(
+                                shape = EthioSpotShapes.pill,
+                                color = BrandMintPill,
+                                modifier = Modifier
+                                    .padding(end = 6.dp)
+                                    .clickable { navController.navigate(NavRoutes.ADD_LISTING) }
+                                    .testTag("header_list_business_btn")
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                                ) {
+                                    Icon(
+                                        Icons.Filled.Add,
+                                        contentDescription = null,
+                                        tint = OnBrandMintPill,
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(3.dp))
+                                    Text(
+                                        text = "List Spot",
+                                        fontSize = 11.5.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = OnBrandMintPill
+                                    )
+                                }
+                            }
+
+                            if (currentUser?.role == "admin") {
+                                IconButton(
+                                    onClick = { navController.navigate(NavRoutes.ADMIN) },
+                                    modifier = Modifier.testTag("admin_nav_btn")
+                                ) {
+                                    Icon(Icons.Filled.Shield, contentDescription = "Admin", tint = BrandGold)
+                                }
+                            }
+
+                            // Profile / Avatar Button
+                            Box(
+                                modifier = Modifier
+                                    .padding(end = 8.dp)
+                                    .size(36.dp)
+                                    .clip(CircleShape)
+                                    .background(if (currentUser != null) BrandGreenLight else Color(0x338CE4A8))
+                                    .border(1.dp, BrandGreenLight, CircleShape)
+                                    .clickable {
+                                        if (currentUser != null) {
+                                            navController.navigate(NavRoutes.PROFILE)
+                                        } else {
+                                            navController.navigate(NavRoutes.AUTH)
+                                        }
+                                    }
+                                    .testTag("profile_avatar_topbar_btn"),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                if (currentUser != null) {
+                                    Text(
+                                        text = currentUser!!.avatarInitial,
+                                        color = OnBrandMintPill,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 15.sp
+                                    )
+                                } else {
+                                    Icon(
+                                        Icons.Outlined.Person,
+                                        contentDescription = "Sign In",
+                                        tint = TextPrimaryDark,
+                                        modifier = Modifier.size(19.dp)
+                                    )
+                                }
+                            }
+                        },
+                        colors = TopAppBarDefaults.topAppBarColors(
+                            containerColor = Color.Transparent
+                        )
                     )
-                )
+                }
             }
         },
         bottomBar = {
             if (showBottomBar) {
-                NavigationBar(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    tonalElevation = 8.dp
+                Surface(
+                    color = Color(0xDD122A1E),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x338CE4A8))
                 ) {
-                    Screen.values().forEach { screen ->
-                        val selected = currentRoute == screen.route
-                        NavigationBarItem(
-                            icon = {
-                                Icon(
-                                    imageVector = if (selected) screen.selectedIcon else screen.unselectedIcon,
-                                    contentDescription = screen.title
-                                )
-                            },
-                            label = { Text(screen.title, fontSize = 10.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal) },
-                            selected = selected,
-                            onClick = {
-                                if (currentRoute != screen.route) {
-                                    navController.navigate(screen.route) {
-                                        popUpTo(navController.graph.findStartDestination().id) {
-                                            saveState = true
+                    NavigationBar(
+                        containerColor = Color.Transparent,
+                        tonalElevation = 0.dp
+                    ) {
+                        BottomNavItem.values().forEach { item ->
+                            val selected = when (item) {
+                                BottomNavItem.HOME -> currentRoute == NavRoutes.HOME
+                                BottomNavItem.EXPLORE -> currentRoute == NavRoutes.EXPLORE || currentRoute == "directory"
+                                BottomNavItem.MAP -> currentRoute == NavRoutes.MAP
+                                BottomNavItem.FAVORITES -> currentRoute == NavRoutes.FAVORITES || currentRoute == "saved"
+                                BottomNavItem.PROFILE -> currentRoute == NavRoutes.PROFILE
+                            }
+
+                            NavigationBarItem(
+                                icon = {
+                                    Icon(
+                                        imageVector = if (selected) item.selectedIcon else item.unselectedIcon,
+                                        contentDescription = item.title
+                                    )
+                                },
+                                label = {
+                                    Text(
+                                        text = item.title,
+                                        fontSize = 10.sp,
+                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal
+                                    )
+                                },
+                                selected = selected,
+                                onClick = {
+                                    if (!selected) {
+                                        navController.navigate(item.route) {
+                                            popUpTo(navController.graph.findStartDestination().id) {
+                                                saveState = true
+                                            }
+                                            launchSingleTop = true
+                                            restoreState = true
                                         }
-                                        launchSingleTop = true
-                                        restoreState = true
                                     }
-                                }
-                            },
-                            colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = if (isDarkMode) BrandGreenLight else BrandGreen,
-                                selectedTextColor = if (isDarkMode) BrandGreenLight else BrandGreen,
-                                indicatorColor = (if (isDarkMode) BrandGreenLight else BrandGreen).copy(alpha = 0.18f),
-                                unselectedIconColor = if (isDarkMode) TextSecondaryDark else TextSecondaryLight,
-                                unselectedTextColor = if (isDarkMode) TextSecondaryDark else TextSecondaryLight
+                                },
+                                colors = NavigationBarItemDefaults.colors(
+                                    selectedIconColor = OnBrandMintPill,
+                                    selectedTextColor = BrandGreenLight,
+                                    indicatorColor = BrandMintPill,
+                                    unselectedIconColor = TextSecondaryDark,
+                                    unselectedTextColor = TextSecondaryDark
+                                )
                             )
-                        )
+                        }
                     }
                 }
             }
@@ -223,35 +264,35 @@ fun EthioSpotApp() {
         ) {
             NavHost(
                 navController = navController,
-                startDestination = Screen.HOME.route
+                startDestination = NavRoutes.HOME
             ) {
-                // HOME SCREEN
-                composable(Screen.HOME.route) {
+                // 1. HOME SCREEN
+                composable(NavRoutes.HOME) {
                     HomeScreen(
                         businesses = businesses,
                         categories = EthioSpotRepository.categories,
                         collections = EthioSpotRepository.collections,
                         savedIds = savedIds,
                         onToggleSave = { EthioSpotRepository.toggleSave(it) },
-                        onSelectBusiness = { bizId -> navController.navigate("business/$bizId") },
+                        onSelectBusiness = { bizId -> navController.navigate(NavRoutes.businessDetail(bizId)) },
                         onSelectCategory = { catSlug ->
                             directoryCategory = catSlug
                             directoryQuery = ""
-                            navController.navigate(Screen.DIRECTORY.route)
+                            navController.navigate(NavRoutes.EXPLORE)
                         },
-                        onSelectCollection = { colSlug -> navController.navigate("collection/$colSlug") },
+                        onSelectCollection = { colSlug -> navController.navigate(NavRoutes.collectionDetail(colSlug)) },
                         onNavigateDirectory = { query ->
                             directoryQuery = query
                             directoryCategory = ""
-                            navController.navigate(Screen.DIRECTORY.route)
+                            navController.navigate(NavRoutes.EXPLORE)
                         },
-                        onNavigateAddListing = { navController.navigate("add_listing") },
-                        onNavigateAdmin = { navController.navigate("admin") }
+                        onNavigateAddListing = { navController.navigate(NavRoutes.ADD_LISTING) },
+                        onNavigateAdmin = { navController.navigate(NavRoutes.ADMIN) }
                     )
                 }
 
-                // DIRECTORY SCREEN
-                composable(Screen.DIRECTORY.route) {
+                // 2. EXPLORE / DIRECTORY SCREEN
+                composable(NavRoutes.EXPLORE) {
                     DirectoryScreen(
                         businesses = businesses,
                         categories = EthioSpotRepository.categories,
@@ -259,80 +300,100 @@ fun EthioSpotApp() {
                         initialCategory = directoryCategory,
                         savedIds = savedIds,
                         onToggleSave = { EthioSpotRepository.toggleSave(it) },
-                        onSelectBusiness = { bizId -> navController.navigate("business/$bizId") }
+                        onSelectBusiness = { bizId -> navController.navigate(NavRoutes.businessDetail(bizId)) }
+                    )
+                }
+                composable("directory") {
+                    DirectoryScreen(
+                        businesses = businesses,
+                        categories = EthioSpotRepository.categories,
+                        initialQuery = directoryQuery,
+                        initialCategory = directoryCategory,
+                        savedIds = savedIds,
+                        onToggleSave = { EthioSpotRepository.toggleSave(it) },
+                        onSelectBusiness = { bizId -> navController.navigate(NavRoutes.businessDetail(bizId)) }
                     )
                 }
 
-                // MAP SCREEN
-                composable(Screen.MAP.route) {
+                // 3. MAP SCREEN (Supporting Discovery Feature)
+                composable(NavRoutes.MAP) {
                     MapScreen(
                         businesses = businesses,
                         categories = EthioSpotRepository.categories,
                         savedIds = savedIds,
                         onToggleSave = { EthioSpotRepository.toggleSave(it) },
-                        onSelectBusiness = { bizId -> navController.navigate("business/$bizId") }
+                        onSelectBusiness = { bizId -> navController.navigate(NavRoutes.businessDetail(bizId)) }
                     )
                 }
 
-                // SAVED SCREEN
-                composable(Screen.SAVED.route) {
+                // 4. FAVORITES / SAVED SCREEN
+                composable(NavRoutes.FAVORITES) {
                     SavedScreen(
                         businesses = businesses,
                         savedIds = savedIds,
                         onToggleSave = { EthioSpotRepository.toggleSave(it) },
-                        onSelectBusiness = { bizId -> navController.navigate("business/$bizId") },
-                        onExplore = { navController.navigate(Screen.DIRECTORY.route) }
+                        onSelectBusiness = { bizId -> navController.navigate(NavRoutes.businessDetail(bizId)) },
+                        onExplore = { navController.navigate(NavRoutes.EXPLORE) }
+                    )
+                }
+                composable("saved") {
+                    SavedScreen(
+                        businesses = businesses,
+                        savedIds = savedIds,
+                        onToggleSave = { EthioSpotRepository.toggleSave(it) },
+                        onSelectBusiness = { bizId -> navController.navigate(NavRoutes.businessDetail(bizId)) },
+                        onExplore = { navController.navigate(NavRoutes.EXPLORE) }
+                    )
+                }
+
+                // 5. PROFILE SCREEN
+                composable(NavRoutes.PROFILE) {
+                    ProfileScreen(
+                        onNavigateBack = { navController.popBackStack() },
+                        onNavigateBusiness = { bizId -> navController.navigate(NavRoutes.businessDetail(bizId)) },
+                        onNavigateBusinessEditor = { bizId -> navController.navigate(NavRoutes.businessEditor(bizId)) },
+                        onNavigateAddListing = { navController.navigate(NavRoutes.ADD_LISTING) },
+                        onNavigateDashboard = { navController.navigate(NavRoutes.DASHBOARD) },
+                        onNavigateAuth = { navController.navigate(NavRoutes.AUTH) },
+                        onNavigateAdmin = { navController.navigate(NavRoutes.ADMIN) }
                     )
                 }
 
                 // DASHBOARD SCREEN
-                composable(Screen.DASHBOARD.route) {
+                composable(NavRoutes.DASHBOARD) {
                     DashboardScreen(
                         analyticsList = EthioSpotRepository.analytics,
                         allBusinesses = businesses,
-                        onNavigateAddListing = { navController.navigate("add_listing") },
-                        onSelectBusiness = { bizId -> navController.navigate("business/$bizId") },
-                        onNavigateBusinessEditor = { bizId -> navController.navigate("dashboard_business/$bizId") },
-                        onNavigateAuth = { navController.navigate("auth") },
-                        onNavigateProfile = { navController.navigate("profile") }
-                    )
-                }
-
-                // PROFILE SCREEN
-                composable(Screen.PROFILE.route) {
-                    ProfileScreen(
-                        onNavigateBack = { navController.popBackStack() },
-                        onNavigateBusiness = { bizId -> navController.navigate("business/$bizId") },
-                        onNavigateBusinessEditor = { bizId -> navController.navigate("dashboard_business/$bizId") },
-                        onNavigateAddListing = { navController.navigate("add_listing") },
-                        onNavigateDashboard = { navController.navigate(Screen.DASHBOARD.route) },
-                        onNavigateAuth = { navController.navigate("auth") },
-                        onNavigateAdmin = { navController.navigate("admin") }
+                        onNavigateAddListing = { navController.navigate(NavRoutes.ADD_LISTING) },
+                        onSelectBusiness = { bizId -> navController.navigate(NavRoutes.businessDetail(bizId)) },
+                        onNavigateBusinessEditor = { bizId -> navController.navigate(NavRoutes.businessEditor(bizId)) },
+                        onNavigateAuth = { navController.navigate(NavRoutes.AUTH) },
+                        onNavigateProfile = { navController.navigate(NavRoutes.PROFILE) }
                     )
                 }
 
                 // AUTH SCREEN
-                composable("auth") {
+                composable(NavRoutes.AUTH) {
                     AuthScreen(
-                        onAuthSuccess = { user ->
+                        onAuthSuccess = { _ ->
                             navController.popBackStack()
                         },
                         onBack = { navController.popBackStack() }
                     )
                 }
 
-                // BUSINESS EDITOR SCREEN (/dashboard/business/:id)
-                composable("dashboard_business/{id}") { backStackEntry ->
+                // BUSINESS EDITOR SCREEN
+                composable(NavRoutes.BUSINESS_EDITOR) { backStackEntry ->
                     val bizId = backStackEntry.arguments?.getString("id") ?: ""
                     BusinessEditorScreen(
                         businessId = bizId,
                         onNavigateBack = { navController.popBackStack() },
-                        onPreviewLivePage = { id -> navController.navigate("business/$id") }
+                        onPreviewLivePage = { id -> navController.navigate(NavRoutes.businessDetail(id)) }
                     )
                 }
 
-                // BUSINESS DETAIL SCREEN (/business/:id)
-                composable("business/{id}") { backStackEntry ->
+                // BUSINESS DETAIL SCREEN
+                composable(NavRoutes.BUSINESS_DETAIL) { backStackEntry ->
                     val bizId = backStackEntry.arguments?.getString("id") ?: ""
                     val business = EthioSpotRepository.getBusiness(bizId)
                     if (business != null) {
@@ -344,7 +405,7 @@ fun EthioSpotApp() {
                             isSaved = EthioSpotRepository.isSaved(bizId),
                             onToggleSave = { EthioSpotRepository.toggleSave(bizId) },
                             onBack = { navController.popBackStack() },
-                            onSelectBusiness = { nextId -> navController.navigate("business/$nextId") },
+                            onSelectBusiness = { nextId -> navController.navigate(NavRoutes.businessDetail(nextId)) },
                             onAddReview = { author, rating, text, tags ->
                                 EthioSpotRepository.addReview(bizId, author, rating, text, tags)
                             },
@@ -369,14 +430,14 @@ fun EthioSpotApp() {
                                 )
                             },
                             onNavigateAuth = {
-                                navController.navigate("profile")
+                                navController.navigate(NavRoutes.PROFILE)
                             }
                         )
                     }
                 }
 
                 // COLLECTION DETAIL SCREEN
-                composable("collection/{slug}") { backStackEntry ->
+                composable(NavRoutes.COLLECTION_DETAIL) { backStackEntry ->
                     val slug = backStackEntry.arguments?.getString("slug") ?: ""
                     val col = EthioSpotRepository.collections.find { it.slug == slug }
                     if (col != null) {
@@ -386,24 +447,24 @@ fun EthioSpotApp() {
                             savedIds = savedIds,
                             onToggleSave = { EthioSpotRepository.toggleSave(it) },
                             onBack = { navController.popBackStack() },
-                            onSelectBusiness = { bizId -> navController.navigate("business/$bizId") }
+                            onSelectBusiness = { bizId -> navController.navigate(NavRoutes.businessDetail(bizId)) }
                         )
                     }
                 }
 
                 // ADD LISTING SCREEN
-                composable("add_listing") {
+                composable(NavRoutes.ADD_LISTING) {
                     AddListingScreen(
                         categories = EthioSpotRepository.categories,
                         currentUser = currentUser,
                         onLogin = { email, name -> EthioSpotRepository.login(email, name) },
                         onBack = { navController.popBackStack() },
-                        onNavigateAdmin = { navController.navigate("admin") }
+                        onNavigateAdmin = { navController.navigate(NavRoutes.ADMIN) }
                     )
                 }
 
-                // ADMIN SCREEN (Imports, Moderation, Claims, Pipeline)
-                composable("admin") {
+                // ADMIN SCREEN
+                composable(NavRoutes.ADMIN) {
                     AdminScreen(
                         pendingBusinesses = pendingListings,
                         reports = reports,
@@ -427,6 +488,95 @@ fun EthioSpotApp() {
                         }
                     )
                 }
+            }
+        }
+    }
+
+    if (showNotificationSheet) {
+        ModalBottomSheet(
+            onDismissRequest = { showNotificationSheet = false },
+            containerColor = Color(0xFF142B20),
+            shape = EthioSpotShapes.extraLarge
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 12.dp)
+                    .navigationBarsPadding()
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Filled.Notifications,
+                            contentDescription = null,
+                            tint = BrandGreenLight,
+                            modifier = Modifier.size(22.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "Notifications",
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = TextPrimaryDark
+                        )
+                    }
+
+                    Text(
+                        text = "3 new",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = BrandMintPill
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                listOf(
+                    Triple("Welcome to EthioSpot! 🇪🇹", "Discover authentic local spots, cafes, restaurants & services across Ethiopia.", "Just now"),
+                    Triple("New Cafe in Bole", "Tomoca Coffee Roasters added freshly updated single-origin buna roasts.", "1 hr ago"),
+                    Triple("GPS Discovery Ready", "Find spots near you in Addis Ababa, Hawassa, Bishoftu, and Bahir Dar.", "3 hrs ago")
+                ).forEach { (title, msg, time) ->
+                    Surface(
+                        shape = EthioSpotShapes.medium,
+                        color = Color(0x66183829),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x338CE4A8)),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 5.dp)
+                    ) {
+                        Column(modifier = Modifier.padding(14.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text(
+                                    text = title,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 14.sp,
+                                    color = TextPrimaryDark
+                                )
+                                Text(
+                                    text = time,
+                                    fontSize = 11.sp,
+                                    color = TextSecondaryDark
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = msg,
+                                fontSize = 12.5.sp,
+                                color = TextSecondaryDark,
+                                lineHeight = 17.sp
+                            )
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
             }
         }
     }

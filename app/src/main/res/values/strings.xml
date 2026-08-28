@@ -1,3 +1,4 @@
 <resources>
-    <string name="app_name">Ethio Spot</string>
+    <string name="app_name">EthioSpot</string>
+    <string name="tagline">Discover. Locate. Connect.</string>
 </resources>

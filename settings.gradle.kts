@@ -19,5 +19,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Ethio Spot"
+rootProject.name = "EthioSpot"
 include(":app")

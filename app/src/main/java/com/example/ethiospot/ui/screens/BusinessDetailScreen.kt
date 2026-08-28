@@ -50,6 +50,8 @@ import com.example.ethiospot.data.model.*
 import com.example.ethiospot.data.repository.EthioSpotRepository
 import com.example.ethiospot.ui.components.CategoryBadge
 import com.example.ethiospot.ui.components.EthioSpotPinLogo
+import com.example.ethiospot.ui.components.EthioSpotPrimaryButton
+import com.example.ethiospot.ui.components.EthioSpotSecondaryButton
 import com.example.ethiospot.ui.components.OpenClosedBadge
 import com.example.ethiospot.ui.components.getBusinessOperatingStatus
 import com.example.ethiospot.ui.components.ReviewItem
@@ -575,20 +577,21 @@ fun BusinessDetailScreen(
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
-            .background(SurfaceLight)
+            .background(EthioSpotGradients.CanvasDark)
     ) {
         val isWideScreen = maxWidth >= 760.dp
 
         Scaffold(
+            containerColor = Color.Transparent,
             bottomBar = {
                 if (!isWideScreen) {
-                    // Mobile Sticky Action Bar
+                    // Mobile Sticky Action Bar - Frosted Glass Container
                     Surface(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .shadow(12.dp),
-                        color = Color.White,
-                        border = androidx.compose.foundation.BorderStroke(1.dp, BorderLight)
+                            .shadow(16.dp),
+                        color = Color(0xE60E1E17),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x408CE4A8))
                     ) {
                         Row(
                             modifier = Modifier
@@ -598,68 +601,60 @@ fun BusinessDetailScreen(
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            // Primary Call Button
-                            Button(
+                            // Primary Call Button - Mint Glass Capsule
+                            EthioSpotPrimaryButton(
+                                text = "Call Spot",
                                 onClick = { launchDialer(business.phone) },
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(48.dp)
-                                    .testTag("sticky_call_btn"),
-                                colors = ButtonDefaults.buttonColors(containerColor = BrandGreen),
-                                shape = RoundedCornerShape(12.dp),
-                                contentPadding = PaddingValues(horizontal = 8.dp)
-                            ) {
-                                Icon(Icons.Filled.Phone, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text("Call", fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                            }
+                                icon = Icons.Filled.Phone,
+                                trailingIcon = null,
+                                modifier = Modifier.weight(1.2f),
+                                height = 48.dp,
+                                testTag = "sticky_call_btn"
+                            )
 
                             // WhatsApp Button
-                            Button(
+                            IconButton(
                                 onClick = {
                                     val wa = business.whatsapp ?: business.phone
                                     launchWhatsApp(wa)
                                 },
                                 modifier = Modifier
-                                    .weight(1f)
-                                    .height(48.dp)
-                                    .testTag("sticky_whatsapp_btn"),
-                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF25D366)),
-                                shape = RoundedCornerShape(12.dp),
-                                contentPadding = PaddingValues(horizontal = 8.dp)
+                                    .size(48.dp)
+                                    .clip(CircleShape)
+                                    .background(Color(0x3325D366))
+                                    .border(1.dp, Color(0xFF25D366), CircleShape)
+                                    .testTag("sticky_whatsapp_btn")
                             ) {
-                                Icon(Icons.Filled.Chat, contentDescription = null, modifier = Modifier.size(18.dp), tint = Color.White)
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text("WhatsApp", fontWeight = FontWeight.Bold, fontSize = 13.5.sp, color = Color.White)
+                                Icon(Icons.Filled.Chat, contentDescription = "WhatsApp", modifier = Modifier.size(20.dp), tint = Color(0xFF25D366))
                             }
 
                             // Directions Button
-                            OutlinedButton(
+                            IconButton(
                                 onClick = { launchDirections(business.lat, business.lng, business.name) },
                                 modifier = Modifier
                                     .size(48.dp)
-                                    .testTag("sticky_map_btn"),
-                                shape = RoundedCornerShape(12.dp),
-                                contentPadding = PaddingValues(0.dp),
-                                border = androidx.compose.foundation.BorderStroke(1.5.dp, BrandGreen)
+                                    .clip(CircleShape)
+                                    .background(Color(0x40183327))
+                                    .border(1.dp, Color(0x668CE4A8), CircleShape)
+                                    .testTag("sticky_map_btn")
                             ) {
-                                Icon(Icons.Filled.Directions, contentDescription = "Directions", tint = BrandGreen, modifier = Modifier.size(20.dp))
+                                Icon(Icons.Filled.Directions, contentDescription = "Directions", tint = BrandGreenLight, modifier = Modifier.size(20.dp))
                             }
 
                             // Save Bookmark Button
-                            OutlinedButton(
+                            IconButton(
                                 onClick = onToggleSave,
                                 modifier = Modifier
                                     .size(48.dp)
-                                    .testTag("sticky_save_btn"),
-                                shape = RoundedCornerShape(12.dp),
-                                contentPadding = PaddingValues(0.dp),
-                                border = androidx.compose.foundation.BorderStroke(1.5.dp, if (isSaved) BrandGold else BorderLight)
+                                    .clip(CircleShape)
+                                    .background(Color(0x40183327))
+                                    .border(1.dp, if (isSaved) BrandGold else Color(0x668CE4A8), CircleShape)
+                                    .testTag("sticky_save_btn")
                             ) {
                                 Icon(
                                     imageVector = if (isSaved) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
                                     contentDescription = "Save",
-                                    tint = if (isSaved) BrandGold else TextSecondaryLight,
+                                    tint = if (isSaved) BrandGold else TextSecondaryDark,
                                     modifier = Modifier.size(20.dp)
                                 )
                             }
@@ -1075,10 +1070,10 @@ private fun EthioSpotHeroHeader(
     onShowVerification: () -> Unit,
     onSelectPhoto: (Int) -> Unit
 ) {
-    Card(
+    Surface(
         shape = RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        color = Color(0x99183829),
+        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x408CE4A8)),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column {
@@ -1088,6 +1083,22 @@ private fun EthioSpotHeroHeader(
                     .fillMaxWidth()
                     .height(240.dp)
             ) {
+                // Ambient circular aura
+                Box(
+                    modifier = Modifier
+                        .size(200.dp)
+                        .align(Alignment.Center)
+                        .clip(CircleShape)
+                        .background(
+                            Brush.radialGradient(
+                                colors = listOf(
+                                    Color(0x388CE4A8),
+                                    Color.Transparent
+                                )
+                            )
+                        )
+                )
+
                 Image(
                     painter = painterResource(id = business.imageRes),
                     contentDescription = business.name,
@@ -1106,7 +1117,7 @@ private fun EthioSpotHeroHeader(
                                 colors = listOf(
                                     Color.Black.copy(alpha = 0.65f),
                                     Color.Transparent,
-                                    Color.Black.copy(alpha = 0.45f)
+                                    Color.Black.copy(alpha = 0.65f)
                                 )
                             )
                         )
@@ -1125,7 +1136,9 @@ private fun EthioSpotHeroHeader(
                         onClick = onBack,
                         modifier = Modifier
                             .size(42.dp)
-                            .background(Color.Black.copy(alpha = 0.5f), CircleShape)
+                            .clip(CircleShape)
+                            .background(Color.Black.copy(alpha = 0.5f))
+                            .border(0.8.dp, Color.White.copy(alpha = 0.2f), CircleShape)
                             .testTag("detail_back_btn")
                     ) {
                         Icon(
@@ -1140,7 +1153,9 @@ private fun EthioSpotHeroHeader(
                             onClick = onShare,
                             modifier = Modifier
                                 .size(42.dp)
-                                .background(Color.Black.copy(alpha = 0.5f), CircleShape)
+                                .clip(CircleShape)
+                                .background(Color.Black.copy(alpha = 0.5f))
+                                .border(0.8.dp, Color.White.copy(alpha = 0.2f), CircleShape)
                                 .testTag("detail_share_btn")
                         ) {
                             Icon(Icons.Filled.Share, contentDescription = "Share", tint = Color.White)
@@ -1150,7 +1165,9 @@ private fun EthioSpotHeroHeader(
                             onClick = onToggleSave,
                             modifier = Modifier
                                 .size(42.dp)
-                                .background(Color.Black.copy(alpha = 0.5f), CircleShape)
+                                .clip(CircleShape)
+                                .background(Color.Black.copy(alpha = 0.5f))
+                                .border(0.8.dp, Color.White.copy(alpha = 0.2f), CircleShape)
                                 .testTag("detail_bookmark_btn")
                         ) {
                             Icon(
@@ -1162,19 +1179,20 @@ private fun EthioSpotHeroHeader(
                     }
                 }
 
-                // Verification Badge (Top Left of bottom image)
+                // Verification Badge
                 val (badgeText, badgeBg, badgeIcon) = when (business.claimState) {
                     ListingClaimState.CLAIMED, ListingClaimState.VERIFIED_OWNER ->
-                        Triple("✓ Verified Owner", BrandGreen, Icons.Filled.Verified)
+                        Triple("✓ Verified Owner", Color(0xCC1A4533), Icons.Filled.Verified)
                     ListingClaimState.CLAIM_REQUESTED ->
-                        Triple("⏳ Claim Under Review", Color(0xFFD97706), Icons.Filled.HourglassTop)
+                        Triple("⏳ Claim Under Review", Color(0xCCD97706), Icons.Filled.HourglassTop)
                     ListingClaimState.UNCLAIMED ->
-                        Triple("📍 Unclaimed Discovered Listing", Color(0xFF334155), Icons.Outlined.Storefront)
+                        Triple("📍 Unclaimed Discovered Listing", Color(0xCC334155), Icons.Outlined.Storefront)
                 }
 
                 Surface(
                     shape = RoundedCornerShape(20.dp),
                     color = badgeBg,
+                    border = androidx.compose.foundation.BorderStroke(0.8.dp, Color.White.copy(alpha = 0.25f)),
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
                         .padding(end = 16.dp, bottom = 12.dp)
@@ -1187,7 +1205,7 @@ private fun EthioSpotHeroHeader(
                         Icon(
                             imageVector = badgeIcon,
                             contentDescription = null,
-                            tint = Color.White,
+                            tint = BrandGreenLight,
                             modifier = Modifier.size(15.dp)
                         )
                         Spacer(modifier = Modifier.width(4.dp))
@@ -1201,161 +1219,138 @@ private fun EthioSpotHeroHeader(
                 }
             }
 
-            // Profile Overlap Section
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 18.dp)
-            ) {
-                Column(modifier = Modifier.padding(top = 10.dp, bottom = 16.dp)) {
-                    Row(
-                        verticalAlignment = Alignment.Bottom,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        // Business Logo / Avatar (Overlapping effect)
-                        Surface(
-                            shape = RoundedCornerShape(22.dp),
-                            color = Color.White,
-                            shadowElevation = 8.dp,
-                            border = androidx.compose.foundation.BorderStroke(3.dp, Color.White),
-                            modifier = Modifier
-                                .offset(y = (-36).dp)
-                                .size(72.dp)
-                        ) {
-                            Box(
-                                contentAlignment = Alignment.Center,
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .background(BrandGreenContainer)
-                            ) {
-                                EthioSpotPinLogo(size = 38.dp)
-                            }
-                        }
+            // Profile & Information Section
+            Column(modifier = Modifier.padding(18.dp)) {
+                // Business Name in Display Style
+                Text(
+                    text = business.name,
+                    style = MaterialTheme.typography.headlineMedium.copy(
+                        fontWeight = FontWeight.Black,
+                        letterSpacing = (-0.5).sp
+                    ),
+                    color = TextPrimaryDark,
+                    modifier = Modifier.fillMaxWidth()
+                )
 
-                        Spacer(modifier = Modifier.width(12.dp))
+                Spacer(modifier = Modifier.height(4.dp))
 
-                        // Category & Status Chips
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .offset(y = (-10).dp)
-                        ) {
-                            CategoryBadge(
-                                category = business.category,
-                                subcategory = business.subcategory,
-                                categorySlug = business.categorySlug,
-                                showIcon = true
-                            )
+                // Tagline / Subtitle
+                Text(
+                    text = business.tagline ?: "${business.category} • ${business.city}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = TextSecondaryDark,
+                    fontWeight = FontWeight.Medium,
+                    modifier = Modifier.fillMaxWidth()
+                )
 
-                            OpenClosedBadge(
-                                business = business,
-                                showScheduleText = true
-                            )
+                Spacer(modifier = Modifier.height(10.dp))
 
-                            business.subcategory?.let { sub ->
-                                Surface(
-                                    shape = RoundedCornerShape(8.dp),
-                                    color = MaterialTheme.colorScheme.surfaceVariant
-                                ) {
-                                    Text(
-                                        text = sub,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        fontSize = 11.sp,
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                                    )
-                                }
-                            }
-                        }
-                    }
-
-                    // Business Name in Display Style
+                // Rating • Location • Distance row
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Icon(Icons.Filled.Star, contentDescription = null, tint = BrandGold, modifier = Modifier.size(16.dp))
                     Text(
-                        text = business.name,
-                        style = MaterialTheme.typography.headlineMedium.copy(
-                            fontWeight = FontWeight.Black,
-                            letterSpacing = (-0.5).sp
-                        ),
-                        color = TextPrimaryLight,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .offset(y = (-16).dp)
+                        text = "%.1f (%d reviews)".format(business.rating, business.reviews),
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp,
+                        color = TextPrimaryDark
                     )
 
-                    // Tagline / Punchy description
-                    business.tagline?.let { tag ->
-                        Text(
-                            text = tag,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = TextSecondaryLight,
-                            fontWeight = FontWeight.Medium,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .offset(y = (-12).dp)
-                        )
-                    }
+                    Text("•", color = TextSecondaryDark)
 
-                    // Key Meta: Rating • Reviews • Price • Location • Distance
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .offset(y = (-6).dp)
-                    ) {
-                        // Rating Pill
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Filled.Star, contentDescription = null, tint = BrandGold, modifier = Modifier.size(17.dp))
-                            Spacer(modifier = Modifier.width(3.dp))
-                            Text(
-                                text = "%.1f".format(business.rating),
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 14.sp,
-                                color = TextPrimaryLight
-                            )
-                            Spacer(modifier = Modifier.width(3.dp))
-                            Text(
-                                text = "(${business.reviews} reviews)",
-                                fontSize = 12.sp,
-                                color = TextSecondaryLight
-                            )
-                        }
+                    Icon(Icons.Filled.Place, contentDescription = null, tint = BrandGreenLight, modifier = Modifier.size(14.dp))
+                    Text(
+                        text = "${business.subCity ?: business.neighborhood ?: ""}, ${business.city}",
+                        fontSize = 12.5.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = TextSecondaryDark,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
 
-                        Text("•", color = TextSecondaryLight)
+                Spacer(modifier = Modifier.height(16.dp))
 
-                        // Location & Distance
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Filled.Place, contentDescription = null, tint = BrandGreen, modifier = Modifier.size(15.dp))
-                            Spacer(modifier = Modifier.width(2.dp))
-                            Text(
-                                text = "${business.subCity ?: business.neighborhood ?: ""}, ${business.city}",
-                                fontSize = 12.5.sp,
-                                fontWeight = FontWeight.Medium,
-                                color = TextPrimaryLight,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-
-                        business.distanceKm?.let { dist ->
-                            Text("•", color = TextSecondaryLight)
-                            Surface(
-                                shape = RoundedCornerShape(6.dp),
-                                color = BrandGreenContainer
-                            ) {
-                                Text(
-                                    text = "${dist} km away",
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = BrandGreen,
-                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                                )
-                            }
-                        }
-                    }
+                // 4 SPEC CARDS (Water, Light, Humidity, Pet Friendly style from mockup)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    SpecChipCard(
+                        icon = Icons.Filled.Wifi,
+                        title = "Wi-Fi",
+                        value = "Free High-Speed",
+                        modifier = Modifier.weight(1f)
+                    )
+                    SpecChipCard(
+                        icon = Icons.Filled.LocalCafe,
+                        title = "Specialty",
+                        value = if (business.categorySlug.contains("cafe")) "Single Origin" else "Top Quality",
+                        modifier = Modifier.weight(1f)
+                    )
+                    SpecChipCard(
+                        icon = Icons.Filled.WbSunny,
+                        title = "Ambience",
+                        value = "Cozy & Vibrant",
+                        modifier = Modifier.weight(1f)
+                    )
+                    SpecChipCard(
+                        icon = Icons.Filled.Deck,
+                        title = "Seating",
+                        value = "Indoor / Patio",
+                        modifier = Modifier.weight(1f)
+                    )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun SpecChipCard(
+    icon: ImageVector,
+    title: String,
+    value: String,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier
+            .clip(EthioSpotShapes.medium)
+            .border(1.dp, Color(0x338CE4A8), EthioSpotShapes.medium),
+        color = Color(0x66163326),
+        shape = EthioSpotShapes.medium
+    ) {
+        Column(
+            modifier = Modifier.padding(vertical = 10.dp, horizontal = 4.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = BrandGreenLight,
+                modifier = Modifier.size(18.dp)
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = title,
+                fontSize = 10.5.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = TextSecondaryDark,
+                textAlign = TextAlign.Center
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = value,
+                fontSize = 9.5.sp,
+                fontWeight = FontWeight.Normal,
+                color = Color.White.copy(alpha = 0.9f),
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }

@@ -6,6 +6,7 @@ import com.example.ethiospot.data.pipeline.EthiopiaHierarchyManager
 import com.example.ethiospot.data.pipeline.ImportPipelineEngine
 import com.example.ethiospot.data.supabase.SupabaseClient
 import com.example.ethiospot.data.supabase.SupabaseResult
+import com.example.ethiospot.domain.repositories.BusinessRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -16,11 +17,11 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import java.util.UUID
 
-object EthioSpotRepository {
+object EthioSpotRepository : BusinessRepository {
 
     private val repositoryScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
 
-    val categories = EthiopiaHierarchyManager.defaultCategories
+    override val categories = EthiopiaHierarchyManager.defaultCategories
 
     private val initialBusinesses = listOf(
         Business(
@@ -902,7 +903,7 @@ object EthioSpotRepository {
     )
 
     private val _businesses = MutableStateFlow<List<Business>>(initialBusinesses)
-    val businesses: StateFlow<List<Business>> = _businesses.asStateFlow()
+    override val businesses: StateFlow<List<Business>> = _businesses.asStateFlow()
 
     private val _pendingListings = MutableStateFlow<List<Business>>(emptyList())
     val pendingListings: StateFlow<List<Business>> = _pendingListings.asStateFlow()
@@ -967,7 +968,7 @@ object EthioSpotRepository {
     ))
     val reports: StateFlow<List<ModerationReport>> = _reports.asStateFlow()
 
-    val collections = listOf(
+    override val collections = listOf(
         CollectionItem(
             id = "col1",
             slug = "iconic-addis-coffee",
@@ -1029,14 +1030,18 @@ object EthioSpotRepository {
             tags = listOf("Cultural Dance", "Kitfo", "Hosting Guests")
         )
     ))
-    val reviews: StateFlow<List<Review>> = _reviews.asStateFlow()
+    override val reviews: StateFlow<List<Review>> = _reviews.asStateFlow()
 
     private val _savedBusinessIds = MutableStateFlow<Set<String>>(setOf("tomoca-coffee", "kuriftu-resort"))
     val savedBusinessIds: StateFlow<Set<String>> = _savedBusinessIds.asStateFlow()
-    val savedIds: StateFlow<Set<String>> = _savedBusinessIds.asStateFlow()
+    override val savedIds: StateFlow<Set<String>> = _savedBusinessIds.asStateFlow()
 
     private val _isDarkMode = MutableStateFlow<Boolean>(false)
-    val isDarkMode: StateFlow<Boolean> = _isDarkMode.asStateFlow()
+    override val isDarkMode: StateFlow<Boolean> = _isDarkMode.asStateFlow()
+
+    override fun toggleDarkMode() {
+        _isDarkMode.value = !_isDarkMode.value
+    }
 
     fun toggleDarkMode(enable: Boolean? = null) {
         _isDarkMode.value = enable ?: !_isDarkMode.value
@@ -1478,15 +1483,15 @@ object EthioSpotRepository {
         signInWithGoogle(email, name)
     }
 
-    fun getBusiness(id: String): Business? {
+    override fun getBusiness(id: String): Business? {
         return _businesses.value.find { it.id == id }
     }
 
-    fun isSaved(id: String): Boolean {
+    override fun isSaved(id: String): Boolean {
         return _savedBusinessIds.value.contains(id)
     }
 
-    fun toggleSave(id: String) {
+    override fun toggleSave(id: String) {
         val current = _savedBusinessIds.value.toMutableSet()
         val isNowSaved = if (current.contains(id)) {
             current.remove(id)
@@ -1547,6 +1552,27 @@ object EthioSpotRepository {
                 android.util.Log.e("EthioSpotRepository", "Failed to fetch saved businesses from Supabase", e)
             }
         }
+    }
+
+    override fun searchBusinesses(query: String, category: String, city: String): List<Business> {
+        val trimmed = query.trim()
+        return _businesses.value.filter { b ->
+            val matchesCategory = category.isBlank() || b.categorySlug.equals(category, ignoreCase = true) || b.category.equals(category, ignoreCase = true)
+            val matchesCity = city.isBlank() || b.city.equals(city, ignoreCase = true)
+            val matchesQuery = trimmed.isBlank() ||
+                    b.name.contains(trimmed, ignoreCase = true) ||
+                    b.category.contains(trimmed, ignoreCase = true) ||
+                    (b.subcategory?.contains(trimmed, ignoreCase = true) == true) ||
+                    b.city.contains(trimmed, ignoreCase = true) ||
+                    (b.subCity?.contains(trimmed, ignoreCase = true) == true) ||
+                    (b.neighborhood?.contains(trimmed, ignoreCase = true) == true) ||
+                    b.tags.any { it.contains(trimmed, ignoreCase = true) }
+            matchesCategory && matchesCity && matchesQuery
+        }
+    }
+
+    override fun addReview(businessId: String, author: String, rating: Float, comment: String, tags: List<String>) {
+        addReview(businessId, author, rating.toDouble(), comment, tags)
     }
 
     /**

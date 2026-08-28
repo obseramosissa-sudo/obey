@@ -1,6 +1,6 @@
 {
-  "name": "Ethio Spot",
-  "description": "Ethiopian business discovery directory, marketplace, and interactive spot finder",
+  "name": "EthioSpot",
+  "description": "Ethiopian business discovery platform: Discover, locate, and connect with trusted local businesses across Ethiopia.",
   "requestFramePermissions": [],
   "majorCapabilities": [
     "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
